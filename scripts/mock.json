@@ -1,0 +1,22 @@
+{
+  "model": { "id": "claude-opus-4-8", "display_name": "Opus 4.8" },
+  "workspace": {
+    "current_dir": "/home/user/projects/my-app/src/api",
+    "project_dir": "/home/user/projects/my-app"
+  },
+  "context_window": {
+    "context_window_size": 1000000,
+    "used_percentage": 38,
+    "total_input_tokens": 76000,
+    "current_usage": {
+      "input_tokens": 8500,
+      "cache_creation_input_tokens": 5000,
+      "cache_read_input_tokens": 62500
+    }
+  },
+  "exceeds_200k_tokens": false,
+  "rate_limits": {
+    "five_hour": { "used_percentage": 62, "resets_at": 1783150000 },
+    "seven_day": { "used_percentage": 88, "resets_at": 1783600000 }
+  }
+}

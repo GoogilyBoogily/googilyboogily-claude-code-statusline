@@ -1,0 +1,15 @@
+{
+  "name": "googilyboogily-claude-code-statusline",
+  "version": "1.0.0",
+  "description": "A Catppuccin Macchiato themed Claude Code status line, compiled to a single Bun binary.",
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/main.ts",
+    "build": "bun build src/main.ts --compile --outfile dist/statusline",
+    "demo": "cat scripts/mock.json | bun run src/main.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5"
+  }
+}
