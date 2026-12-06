@@ -1,4 +1,7 @@
-import { basename, sep } from 'node:path';
+import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { basename, join, sep } from 'node:path';
 
 import {
     getContextMetrics,
@@ -71,12 +74,49 @@ function barLine(label: string, percentage: number | null, suffix: string): stri
     return `${labelText}  ${bar}  ${pctText}${suffix ? `  ${suffix}` : ''}`;
 }
 
+// Herdr's sidebar consumes a weekly snapshot. Empty startup payloads and
+// redraws of expired sessions must leave the last usable reading in place.
+function writeUsageCache(data: StatusJSON): void {
+    if (!data.session_id) return;
+    const now = Date.now();
+    function reading(window: NonNullable<StatusJSON['rate_limits']>['seven_day']) {
+        const percentage = window?.used_percentage;
+        const resets = window?.resets_at;
+        if (typeof percentage !== 'number' || !Number.isFinite(percentage)
+            || percentage < 0 || percentage > 100 || typeof resets !== 'number'
+            || !Number.isFinite(resets) || resets * 1000 <= now) return;
+        return { percentage, resets: resets * 1000 };
+    }
+    const weekly = reading(data.rate_limits?.seven_day);
+    if (!weekly) return;
+    const short = reading(data.rate_limits?.five_hour);
+    const snapshot = {
+        sevenDay: weekly.percentage,
+        sevenDayResets: weekly.resets,
+        ...(short && { fiveHour: short.percentage, fiveHourResets: short.resets })
+    };
+    const directory = join(homedir(), '.claude', 'statusline');
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    const temporary = join(directory, `.usage-cache-${randomUUID()}.tmp`);
+    try {
+        writeFileSync(temporary, JSON.stringify(snapshot), { flag: 'wx', mode: 0o600 });
+        renameSync(temporary, join(directory, '.usage-cache.json'));
+    } finally {
+        rmSync(temporary, { force: true });
+    }
+}
+
 async function main(): Promise<void> {
     let raw = '';
     try {
         raw = await Bun.stdin.text();
         const data = JSON.parse(raw) as StatusJSON;
         process.stdout.write(buildStatusLine(data) + '\n');
+        try {
+            writeUsageCache(data);
+        } catch (error) {
+            process.stderr.write(`statusline usage cache error: ${String(error)}\n`);
+        }
     } catch (error) {
         // Fail soft: a broken status line must never blank the bar. Emit a
         // minimal line and log the cause to stderr for `claude --debug`.

@@ -3,6 +3,7 @@
 // most fields are absent or null early in a session.
 // Full schema: https://code.claude.com/docs/en/statusline
 export interface StatusJSON {
+    session_id?: string;
     model?: { id?: string; display_name?: string };
     workspace?: { current_dir?: string; project_dir?: string };
     context_window?: {
